@@ -17,3 +17,15 @@ models:
         tests: [not_null]
       - name: avg_unique_visitors
         tests: [not_null]
+  - name: fct_store_cannibalization
+    description: Pairwise shared-device audience overlap between existing store catchments.
+    columns:
+      - name: store_a_id
+        tests: [not_null]
+      - name: store_b_id
+        tests: [not_null]
+      - name: shared_visitors
+        tests: [not_null]
+      - name: shared_audience_pct
+        description: Shared devices divided by the smaller store audience; an overlap proxy, not causal sales loss.
+        tests: [not_null]

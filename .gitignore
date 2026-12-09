@@ -4,6 +4,7 @@ __pycache__/
 data/*.csv
 data/*.parquet
 node_modules/
+dashboard/dist/
 .env
 *.log
 hadoop/
@@ -11,3 +12,5 @@ hadoop/
 dbt_geopulse/target/
 dbt_geopulse/logs/
 dbt_geopulse/dbt_packages/
+.venv-airflow/
+.airflow/

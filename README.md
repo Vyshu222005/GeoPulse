@@ -12,15 +12,16 @@ cannibalize an existing one.
 | Data lakehouse | Snowflake (GEOGRAPHY type) |
 | Spatial joins | Apache Sedona / PySpark |
 | Modeling | dbt |
-| Dashboard | Kepler.gl + React |
+| Dashboard | React + Leaflet |
 | Orchestration | Apache Airflow |
 
 ## Progress
 
-- [x] Week 1: data synthesis and Snowflake loading (in progress)
-- [ ] Week 2: spatial joins and dbt models, then mid-project review
-- [ ] Week 3: cannibalization logic and map UI
-- [ ] Week 4: Airflow automation, 3D H3 map, final review
+- [x] Week 1: data synthesis and Snowflake loading
+- [x] Week 2: spatial joins and dbt models, then mid-project review
+- [x] Week 3: cannibalization analysis, new-site shortlist, and interactive map UI
+- [ ] Week 4: 3D H3 map and final review
+- [x] Day 22: Apache Airflow pipeline orchestration
 
 ## Week 1: generate mock GPS pings
 
@@ -175,7 +176,7 @@ Result: `stg_pings` has 7,623,252 rows, which is 5,043 duplicate rows removed fr
 | `fct_store_hourly_visits` | MARTS (table) | Unique visitors and pings for each store, date and hour. 1,680 rows (10 stores x 7 days x 24 hours), with 0 for hours without visitors |
 | `fct_store_hourly_profile` | MARTS (table) | Average visitors for each store and hour, on weekdays and weekends (480 rows) |
 
-Data integrity tests (24 in total, all passing) include: one row per store, date and hour; a
+Data integrity tests (30 in total, all passing) include: one row per store, date and hour; a
 complete grid with no missing hours; unique visitors never above pings; no ping farther
 than 500 m from its store; and the morning (8:00) and evening (18:00) peaks being at least
 1.5x midday (13:00). Citywide on weekdays: 195 visitors per store at 8:00, 182 at 18:00,
@@ -187,4 +188,42 @@ but 633 at 9:00 and 650 at 17:00.
 Lesson learned: a first version left out the hours with no visitors, which made midday look
 busier than it was. The test for rush hour peaks caught it, and the model now includes zero rows.
 
+## Week 3 dashboard, overlap, and site screening
+
+The React dashboard includes an interactive catchment map, full-week hourly profiles,
+device-level audience overlap, and a new-site shortlist. Its local map uses React-Leaflet and
+OpenStreetMap tiles, so no map token is needed.
+
+```
+python dashboard/build_data.py
+cd dashboard
+npm.cmd install
+npm.cmd run dev
+```
+
+Open the Vite URL shown in the terminal (normally `http://127.0.0.1:5173`). OpenStreetMap
+tiles and Google Fonts need internet access; the dashboard data is generated locally from the
+synthetic CSV. `npm.cmd install` is needed only for a fresh checkout; after regenerating the
+dashboard data, run `npm.cmd run dev`.
+
+To build and test the pairwise audience-overlap mart:
+
+```
+cd dbt_geopulse
+..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt run --select fct_store_cannibalization --profiles-dir .
+..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt test --select fct_store_cannibalization --profiles-dir .
+```
+
+See [docs/week3_cannibalization_method.md](./docs/week3_cannibalization_method.md) for the
+overlap and candidate-scoring definitions and limitations.
+
 All data is synthetic. No real device data is used.
+
+## Day 22: Airflow orchestration
+
+The GeoPulse workflow is available as the `geopulse_pipeline` Airflow DAG. It automates
+generation, validation, catchment creation, Snowflake loading, dbt models and tests,
+dashboard aggregation, and the dashboard build.
+
+See [docs/day22_airflow_setup.md](./docs/day22_airflow_setup.md) for local setup and run
+instructions.
