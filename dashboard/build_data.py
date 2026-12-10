@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import h3
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,7 @@ STORE_RADIUS_M = 500
 RECOMMENDATION_COUNT = 5
 MIN_RECOMMENDATION_SPACING_M = 1_500
 MIN_CANDIDATE_STORE_DISTANCE_M = 800
+H3_RESOLUTION = 8
 
 
 def haversine_m(lat, lon, other_lat, other_lon):
@@ -199,6 +201,7 @@ def build_dashboard_data(pings_path, stores_path, chunk_size=100_000):
     visitor_ids = {store["store_id"]: set() for store in stores}
     store_ping_counts = defaultdict(int)
     hourly_visitors = defaultdict(set)
+    h3_ping_counts = defaultdict(int)
     date_types = {}
     total_pings = 0
     total_devices = set()
@@ -275,6 +278,18 @@ def build_dashboard_data(pings_path, stores_path, chunk_size=100_000):
             flush=True,
         )
 
+    populated_rows, populated_columns = np.nonzero(ping_grid)
+    for row_index, column_index in zip(populated_rows, populated_columns):
+        latitude = GRID_MIN_LAT + (int(row_index) + 0.5) * GRID_CELL_DEGREES
+        longitude = GRID_MIN_LON + (int(column_index) + 0.5) * GRID_CELL_DEGREES
+        ping_count = int(ping_grid[row_index, column_index])
+        cell = h3.latlng_to_cell(
+            latitude,
+            longitude,
+            H3_RESOLUTION,
+        )
+        h3_ping_counts[cell] += ping_count
+
     store_overlaps = pairwise_overlaps(visitor_ids)
     for store in stores:
         store_id = store["store_id"]
@@ -301,6 +316,18 @@ def build_dashboard_data(pings_path, stores_path, chunk_size=100_000):
             ]
 
     recommendations = recommend_sites(ping_grid, served_grid, stores)
+    maximum_h3_pings = max(h3_ping_counts.values(), default=1)
+    h3_cells = [
+        {
+            "hex": cell,
+            "pings": ping_count,
+            "intensity": round(ping_count / maximum_h3_pings, 4),
+        }
+        for cell, ping_count in sorted(
+            h3_ping_counts.items(),
+            key=lambda item: (-item[1], item[0]),
+        )
+    ]
     observation_dates = sorted(date_types)
     return {
         "meta": {
@@ -318,6 +345,10 @@ def build_dashboard_data(pings_path, stores_path, chunk_size=100_000):
         "stores": stores,
         "store_overlaps": store_overlaps,
         "recommendations": recommendations,
+        "h3": {
+            "resolution": H3_RESOLUTION,
+            "cells": h3_cells,
+        },
     }
 
 

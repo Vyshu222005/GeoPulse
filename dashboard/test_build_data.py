@@ -1,11 +1,17 @@
 import unittest
 
 import numpy as np
+import h3
 
 from build_data import haversine_m, pairwise_overlaps, recommend_sites
 
 
 class DashboardAnalyticsTests(unittest.TestCase):
+    def test_h3_aggregation_uses_configured_resolution(self):
+        cell = h3.latlng_to_cell(12.9716, 77.5946, 8)
+        self.assertEqual(len(cell), 15)
+        self.assertEqual(h3.get_resolution(cell), 8)
+
     def test_haversine_distance_uses_meters(self):
         distance = haversine_m(12.9755, 77.6070, 12.9760, 77.6075)
         self.assertAlmostEqual(float(distance), 78, delta=2)

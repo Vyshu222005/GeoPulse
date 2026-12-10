@@ -2,3 +2,4 @@ numpy
 pandas
 snowflake-connector-python
 python-dotenv
+h3==4.5.1

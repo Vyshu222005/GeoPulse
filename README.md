@@ -22,6 +22,7 @@ cannibalize an existing one.
 - [x] Week 3: cannibalization analysis, new-site shortlist, and interactive map UI
 - [ ] Week 4: 3D H3 map and final review
 - [x] Day 22: Apache Airflow pipeline orchestration
+- [x] Day 23: 3D H3 density map
 
 ## Week 1: generate mock GPS pings
 
@@ -227,3 +228,9 @@ dashboard aggregation, and the dashboard build.
 
 See [docs/day22_airflow_setup.md](./docs/day22_airflow_setup.md) for local setup and run
 instructions.
+
+## Day 23: 3D H3 spatial view
+
+The dashboard includes a resolution-8 H3 hex-grid density surface built from the full synthetic
+ping dataset. The view uses Deck.gl and h3-js, supports pan and zoom, and lets the user adjust
+hex elevation interactively. Existing stores remain visible as labeled map markers.

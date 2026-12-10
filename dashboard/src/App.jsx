@@ -18,6 +18,9 @@ import {
   Target,
   UsersRound,
 } from "lucide-react";
+import DeckGL from "@deck.gl/react";
+import { H3HexagonLayer } from "@deck.gl/geo-layers";
+import { ScatterplotLayer } from "@deck.gl/layers";
 import {
   Bar,
   BarChart,
@@ -43,6 +46,7 @@ const PAGES = [
   { id: "overview", label: "Overview", icon: Map },
   { id: "cannibalization", label: "Audience overlap", icon: UsersRound },
   { id: "recommendations", label: "New-site shortlist", icon: Target },
+  { id: "h3", label: "3D hex map", icon: Layers3 },
 ];
 
 function MapViewport({ stores, recommendations, selected }) {
@@ -435,6 +439,131 @@ function Recommendations({ data, selectedSiteId, setSelectedSiteId }) {
   );
 }
 
+function H3HexMap({ data }) {
+  const [elevationScale, setElevationScale] = useState(80);
+  const h3Data = data.h3?.cells || [];
+  const maximumPings = h3Data.reduce(
+    (maximum, cell) => Math.max(maximum, cell.pings),
+    1,
+  );
+  const initialViewState = {
+    longitude: 77.5946,
+    latitude: 12.9716,
+    zoom: 10.1,
+    pitch: 52,
+    bearing: -12,
+  };
+
+  const layers = [
+    new H3HexagonLayer({
+      id: "geopulse-h3-hexagons",
+      data: h3Data,
+      getHexagon: (cell) => cell.hex,
+      getElevation: (cell) => cell.pings,
+      elevationScale,
+      extruded: true,
+      coverage: 0.88,
+      opacity: 0.78,
+      getFillColor: (cell) => [
+        74,
+        139,
+        91,
+        Math.round(110 + 145 * (cell.pings / maximumPings)),
+      ],
+      getLineColor: [239, 247, 240, 210],
+      lineWidthMinPixels: 1,
+      pickable: true,
+    }),
+    new ScatterplotLayer({
+      id: "geopulse-store-markers",
+      data: data.stores,
+      getPosition: (store) => [store.lon, store.lat],
+      getRadius: 180,
+      radiusMinPixels: 6,
+      radiusMaxPixels: 12,
+      getFillColor: [33, 79, 54, 255],
+      getLineColor: [255, 255, 255, 255],
+      lineWidthMinPixels: 2,
+      pickable: true,
+    }),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Spatial analysis"
+        title="3D movement map"
+        description="H3 hexagons show where synthetic GPS ping activity is concentrated across Bengaluru."
+        action={
+          <label className="elevation-control">
+            <span>Hex height</span>
+            <input
+              type="range"
+              min="20"
+              max="180"
+              value={elevationScale}
+              onChange={(event) => setElevationScale(Number(event.target.value))}
+            />
+          </label>
+        }
+      />
+      <div className="h3-layout">
+        <section className="panel h3-map-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Ping-density surface</h2>
+              <p>Resolution {data.h3?.resolution || 8} · {number.format(h3Data.length)} populated hexagons</p>
+            </div>
+            <span className="method-chip"><Layers3 size={14} /> H3 aggregation</span>
+          </div>
+          <div className="h3-map">
+            <DeckGL
+              initialViewState={initialViewState}
+              controller
+              layers={layers}
+              getTooltip={({ object }) =>
+                object
+                  ? {
+                      text: object.hex
+                        ? `${number.format(object.pings)} pings`
+                        : `${object.name}\n${number.format(object.unique_visitors)} unique visitors`,
+                    }
+                  : null
+              }
+            />
+          </div>
+          <div className="map-footer">
+            <span><i className="legend-catchment" /> Lower activity</span>
+            <span><i className="legend-candidate" /> Higher activity</span>
+            <span className="map-provider">Drag to pan · scroll to zoom · tilt with right mouse</span>
+          </div>
+        </section>
+        <section className="panel h3-summary-panel">
+          <div className="panel-heading">
+            <div><h2>Highest-density hexes</h2><p>Top populated H3 areas</p></div>
+          </div>
+          <div className="h3-ranking">
+            {h3Data.slice(0, 8).map((cell, index) => (
+              <div className="h3-rank-row" key={cell.hex}>
+                <span className="leader-rank">{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <strong>{cell.hex}</strong>
+                  <span>{(cell.intensity * 100).toFixed(1)}% of peak density</span>
+                </div>
+                <b>{compact.format(cell.pings)}</b>
+              </div>
+            ))}
+          </div>
+          <div className="top-site-note">
+            <Navigation size={15} />
+            <span><b>How to read it:</b> Hex height represents observed ping volume. It is a spatial density view, not a forecast of store sales.</span>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
 export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -493,6 +622,7 @@ export default function App() {
           {data && page === "overview" && <Overview data={data} selectedStoreId={selectedStoreId} setSelectedStoreId={setSelectedStoreId} />}
           {data && page === "cannibalization" && <Cannibalization overlaps={data.store_overlaps} stores={data.stores} days={data.meta.days} />}
           {data && page === "recommendations" && <Recommendations data={data} selectedSiteId={selectedSiteId} setSelectedSiteId={setSelectedSiteId} />}
+          {data && page === "h3" && <H3HexMap data={data} />}
           <footer className="app-footer"><span>GEOPULSE <i /> MOBILITY ANALYTICS</span><span>All data shown is synthetic · v1.0</span></footer>
         </main>
       </div>

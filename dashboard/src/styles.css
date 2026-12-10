@@ -17,6 +17,110 @@
   --panel: #fff;
 }
 
+.elevation-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #6f7d74;
+  font-size: 12px;
+}
+
+.elevation-control input {
+  width: 130px;
+  accent-color: #4a8b5b;
+}
+
+.h3-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(290px, 0.75fr);
+  gap: 14px;
+}
+
+.h3-map-panel {
+  min-width: 0;
+}
+
+.h3-map {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  overflow: hidden;
+  background: #dce5dc;
+}
+
+.h3-map canvas {
+  outline: none;
+}
+
+.h3-summary-panel {
+  min-width: 0;
+}
+
+.h3-ranking {
+  padding: 2px 12px 8px;
+}
+
+.h3-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  border-top: 1px solid #edf1ed;
+}
+
+.h3-rank-row:first-child {
+  border-top: 0;
+}
+
+.h3-rank-row div {
+  min-width: 0;
+  flex: 1;
+}
+
+.h3-rank-row strong,
+.h3-rank-row span {
+  display: block;
+}
+
+.h3-rank-row strong {
+  overflow: hidden;
+  color: #405047;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.h3-rank-row div span {
+  margin-top: 3px;
+  color: #929d95;
+  font-size: 10px;
+}
+
+.h3-rank-row b {
+  color: #3d704c;
+  font-size: 13px;
+}
+
+@media (max-width: 1180px) {
+  .h3-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .h3-map {
+    height: 330px;
+  }
+
+  .elevation-control {
+    width: 100%;
+  }
+
+  .elevation-control input {
+    flex: 1;
+  }
+}
+
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #f5f7f5; }
 button, input, select { font: inherit; }
