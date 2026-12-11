@@ -234,3 +234,11 @@ instructions.
 The dashboard includes a resolution-8 H3 hex-grid density surface built from the full synthetic
 ping dataset. The view uses Deck.gl and h3-js, supports pan and zoom, and lets the user adjust
 hex elevation interactively. Existing stores remain visible as labeled map markers.
+
+## Day 24: Integration and verification
+
+The project includes a repeatable `verify_project.py` check. It validates required files,
+generated dashboard data, H3 aggregation, Python tests, and the React production build.
+
+See [docs/day24_integration_testing.md](./docs/day24_integration_testing.md) for the commands
+and verification scope.
