@@ -242,3 +242,11 @@ generated dashboard data, H3 aggregation, Python tests, and the React production
 
 See [docs/day24_integration_testing.md](./docs/day24_integration_testing.md) for the commands
 and verification scope.
+
+## Day 25: Final review preparation
+
+The project now includes a final review package covering the problem, architecture, data
+pipeline, analysis, dashboard, limitations, and verified results.
+
+See [docs/day25_final_review.md](./docs/day25_final_review.md) for the demo checklist and
+presentation structure.
