@@ -250,3 +250,13 @@ pipeline, analysis, dashboard, limitations, and verified results.
 
 See [docs/day25_final_review.md](./docs/day25_final_review.md) for the demo checklist and
 presentation structure.
+
+## Day 26: Demo launcher
+
+On Windows, regenerate the data and open the dashboard with one command:
+
+```powershell
+.\start_dashboard.ps1
+```
+
+See [docs/day26_demo_launcher.md](./docs/day26_demo_launcher.md) for demo steps and options.
