@@ -260,3 +260,12 @@ On Windows, regenerate the data and open the dashboard with one command:
 ```
 
 See [docs/day26_demo_launcher.md](./docs/day26_demo_launcher.md) for demo steps and options.
+
+## Day 27: Final project status
+
+The implementation is complete for the local project, including documentation and repeatable
+verification. Live Snowflake and Airflow execution remain dependent on valid credentials and
+running infrastructure.
+
+See [docs/day27_final_project_status.md](./docs/day27_final_project_status.md) for the status
+summary, verified results, and operational prerequisites.
