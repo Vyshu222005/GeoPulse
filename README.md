@@ -220,6 +220,11 @@ overlap and candidate-scoring definitions and limitations.
 
 All data is synthetic. No real device data is used.
 
+## Day 28: Final handoff
+
+Use [docs/day28_handoff_checklist.md](./docs/day28_handoff_checklist.md) for the pre-review,
+live Snowflake, GitHub submission, and credentials checks.
+
 ## Day 22: Airflow orchestration
 
 The GeoPulse workflow is available as the `geopulse_pipeline` Airflow DAG. It automates
