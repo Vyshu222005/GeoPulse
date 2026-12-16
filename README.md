@@ -1,283 +1,178 @@
-# GeoPulse: Hyper-Local Retail Mobility Analytics
+# GeoPulse
 
-Retailers often guess where to open new stores. GeoPulse uses mobile GPS pings to show how
-foot traffic really moves through a city by hour, and to estimate how much a new store would
-cannibalize an existing one.
+### Geospatial analytics for retail location intelligence
 
-## Pipeline
+GeoPulse is an end-to-end data engineering and analytics portfolio project. It transforms
+**synthetic Bengaluru mobility data** into store-footfall profiles, shared-audience analysis,
+and a shortlist of potential retail locations—then presents the results in an interactive
+dashboard.
 
-| Stage | Tool |
+**Focus areas:** geospatial analytics · data engineering · analytics engineering · interactive visualization
+
+> **Implementation status:** Local data processing, dashboard, orchestration code, and
+> verification are implemented. Executing dbt and Airflow against Snowflake requires an
+> active Snowflake account and warehouse.
+
+---
+
+## What the project demonstrates
+
+- Processing millions of location pings with a reproducible data workflow.
+- Applying geographic catchments and spatial joins to retail site analysis.
+- Building tested analytical models with dbt.
+- Comparing store audiences and screening potential locations with transparent metrics.
+- Communicating spatial insights through interactive 2D and 3D maps.
+- Orchestrating pipeline steps with an Apache Airflow DAG.
+
+## Explore the dashboard
+
+| Dashboard view | Insight |
 |---|---|
-| Data synthesis | Python (NumPy, pandas) |
-| Data lakehouse | Snowflake (GEOGRAPHY type) |
-| Spatial joins | Apache Sedona / PySpark |
-| Modeling | dbt |
-| Dashboard | React + Leaflet |
-| Orchestration | Apache Airflow |
+| **City overview** | Store catchments, visitor reach, and weekday/weekend hourly patterns |
+| **Audience overlap** | Shared-device audience counts across all existing store pairs |
+| **New-site shortlist** | Five candidate areas ranked by observed activity and incumbent coverage |
+| **3D H3 map** | Ping density aggregated to resolution-8 hexagons |
 
-## Progress
+### Run locally on Windows
 
-- [x] Week 1: data synthesis and Snowflake loading
-- [x] Week 2: spatial joins and dbt models, then mid-project review
-- [x] Week 3: cannibalization analysis, new-site shortlist, and interactive map UI
-- [ ] Week 4: 3D H3 map and final review
-- [x] Day 22: Apache Airflow pipeline orchestration
-- [x] Day 23: 3D H3 density map
-
-## Week 1: generate mock GPS pings
-
-```
-pip install -r requirements.txt
-python data_generation/generate_pings.py --devices 5000 --days 7
-```
-
-Output (not committed, see .gitignore):
-- `data/pings.csv`: device_id, lat, lon, ts
-- `data/stores.csv`: store_id, name, lat, lon (see `stores/stores.csv`)
-
-### Check the data
-
-```
-python data_generation/validate_pings.py
-```
-
-This checks for missing values, pings outside the city, rush hour peaks (morning and
-evening) and how many pings fall within 500 m of each store.
-
-Test result with 20,000 devices over 7 days: 7.6 million pings, 0 missing values, 0 pings
-outside the city. Morning and evening have about 2x the pings of midday.
-
-## Week 1: Snowflake setup
-
-1. Create a free Snowflake trial account.
-2. Open a worksheet and run `snowflake/01_setup.sql`. It creates the warehouse
-   `GEOPULSE_WH`, the database `GEOPULSE` and the schemas `RAW`, `STAGING` and `MARTS`.
-3. Copy `.env.example` to `.env` and fill in your own account, user and password.
-   The `.env` file is ignored by git, so the password is never pushed.
-4. Test the connection:
-   ```
-   pip install -r requirements.txt
-   python snowflake/test_connection.py
-   ```
-
-## Week 1: create the tables
-
-`snowflake/02_create_tables.sql` creates two tables in `GEOPULSE.RAW`:
-
-| Table | What it holds |
-|---|---|
-| `PINGS` | device_id, latitude, longitude, ping_ts and a `LOCATION` GEOGRAPHY point |
-| `STORES` | store details, a `LOCATION` point and a 500 m `CATCHMENT` GEOGRAPHY area |
-
-Run it (or any other SQL file) with:
-```
-python snowflake/run_sql.py snowflake/02_create_tables.sql
-```
-The file also inserts one test ping, checks it is about 78 m from Store A using
-`ST_DISTANCE` and `ST_DWITHIN`, and then deletes it.
-
-## Week 1: load the data into Snowflake
-
-```
-python snowflake/load_data.py
-python snowflake/run_sql.py snowflake/03_check_load.sql
-```
-
-`load_data.py` uploads the CSV files to a Snowflake stage with `PUT`, then uses `COPY INTO`
-to fill the `PINGS` and `STORES` tables. The `LOCATION` GEOGRAPHY column is built with
-`ST_MAKEPOINT(longitude, latitude)` while loading. The tables are emptied first, so the
-script can be run again without duplicates.
-
-`03_check_load.sql` checks the row counts, missing points, that the GEOGRAPHY points match
-the latitude and longitude, the rush hour peaks, and pings within 500 m of Store A.
-
-The store `CATCHMENT` column stays empty for now. The 500 m circles are made in Week 2.
-
-## Week 1: data quality checks
-
-```
-python snowflake/run_sql.py snowflake/04_data_quality.sql
-```
-
-Checks for duplicate pings, pings outside the city, pings per device, weekday against
-weekend, rush hour against midday, and pings and devices within 500 m of all 10 stores.
-The results are in `docs/week1_data_quality_report.md`. One issue was found (4,967
-duplicate pings, 0.07%). It will be removed in the dbt staging model in Week 2.
-
-## Week 2: PySpark and Apache Sedona
-
-Spatial joins on millions of pings use Spark with Sedona. Setup guide:
-`docs/week2_spark_setup.md` (install Java 17, then `pip install -r requirements-spark.txt`).
-
-```
-python spark/test_sedona.py
-```
-
-## Week 2: 500 m catchment circles
-
-A catchment area is the zone around a store where visitors are counted.
-
-```
-python spatial/make_catchments.py      # draws a 500 m circle around each store
-python spatial/check_catchments.py     # counts pings inside each circle
-python snowflake/load_catchments.py    # saves the circles in STORES.CATCHMENT
-```
-
-Each circle is a 64-point polygon saved as WKT in `stores/store_catchments.csv`. All corners
-are exactly 500 m from the store. The pings inside the polygons are about 0.1% fewer than
-the plain 500 m distance counts, because a 64-sided shape is slightly smaller than a perfect
-circle.
-
-## Week 2: spatial join with Sedona
-
-```
-python spark/spatial_join.py
-```
-
-Reads all pings, builds a point for each (`ST_Point`), and joins them to the store circles
-with `ST_Contains`. It prints which join Spark used (it must be a spatial join and not a slow
-nested loop), the pings and unique devices for each store, and saves
-`data/pings_in_catchments.csv`. Use `--limit` and `--driver-memory` for the memory test.
-
-Status: the code is written. Running it needs Java 17 and, on Windows, `winutils.exe`
-(see `docs/week2_spark_setup.md`). The same polygon counts were already checked in plain
-Python with `spatial/check_catchments.py`, which the Spark result should match.
-
-## Week 2: dbt (data modeling inside Snowflake)
-
-dbt runs in its own virtual environment so it does not clash with the other scripts:
-
-```
-python -m venv .venv-dbt
-.venv-dbt\Scripts\pip install dbt-core==1.12.7 dbt-snowflake==1.12.5 "python-dotenv[cli]"
-```
-
-Run it from the `dbt_geopulse` folder. `dotenv` loads the login from the `.env` file:
-
-```
-cd dbt_geopulse
-..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt debug --profiles-dir .
-..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt run --profiles-dir .
-..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt test --profiles-dir .
-```
-
-| Model | Schema | What it does |
-|---|---|---|
-| `stg_pings` | STAGING (table) | Removes duplicate pings, adds date, hour and weekend columns |
-| `stg_stores` | STAGING (view) | Store list with the 500 m catchment radius |
-
-Result: `stg_pings` has 7,623,252 rows, which is 5,043 duplicate rows removed from the
-7,628,295 raw rows. All 11 dbt tests pass (not null, unique, hours 0 to 23, no duplicates).
-
-### Footfall models
-
-| Model | Schema | What it does |
-|---|---|---|
-| `int_store_visits` | STAGING (table) | The spatial join: every ping within 500 m of a store (273,196 rows), using `ST_DWITHIN` |
-| `fct_store_hourly_visits` | MARTS (table) | Unique visitors and pings for each store, date and hour. 1,680 rows (10 stores x 7 days x 24 hours), with 0 for hours without visitors |
-| `fct_store_hourly_profile` | MARTS (table) | Average visitors for each store and hour, on weekdays and weekends (480 rows) |
-
-Data integrity tests (30 in total, all passing) include: one row per store, date and hour; a
-complete grid with no missing hours; unique visitors never above pings; no ping farther
-than 500 m from its store; and the morning (8:00) and evening (18:00) peaks being at least
-1.5x midday (13:00). Citywide on weekdays: 195 visitors per store at 8:00, 182 at 18:00,
-98 at 13:00 and 53 at 3:00.
-
-Store A (MG Road) shows the commuter pattern clearly: about 330 visitors per hour at midday,
-but 633 at 9:00 and 650 at 17:00.
-
-Lesson learned: a first version left out the hours with no visitors, which made midday look
-busier than it was. The test for rush hour peaks caught it, and the model now includes zero rows.
-
-## Week 3 dashboard, overlap, and site screening
-
-The React dashboard includes an interactive catchment map, full-week hourly profiles,
-device-level audience overlap, and a new-site shortlist. Its local map uses React-Leaflet and
-OpenStreetMap tiles, so no map token is needed.
-
-```
-python dashboard/build_data.py
-cd dashboard
-npm.cmd install
-npm.cmd run dev
-```
-
-Open the Vite URL shown in the terminal (normally `http://127.0.0.1:5173`). OpenStreetMap
-tiles and Google Fonts need internet access; the dashboard data is generated locally from the
-synthetic CSV. `npm.cmd install` is needed only for a fresh checkout; after regenerating the
-dashboard data, run `npm.cmd run dev`.
-
-To build and test the pairwise audience-overlap mart:
-
-```
-cd dbt_geopulse
-..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt run --select fct_store_cannibalization --profiles-dir .
-..\.venv-dbt\Scripts\dotenv -f ..\.env run -- ..\.venv-dbt\Scripts\dbt test --select fct_store_cannibalization --profiles-dir .
-```
-
-See [docs/week3_cannibalization_method.md](./docs/week3_cannibalization_method.md) for the
-overlap and candidate-scoring definitions and limitations.
-
-All data is synthetic. No real device data is used.
-
-## Day 28: Final handoff
-
-Use [docs/day28_handoff_checklist.md](./docs/day28_handoff_checklist.md) for the pre-review,
-live Snowflake, GitHub submission, and credentials checks.
-
-## Day 29: Architecture and data flow
-
-The complete technical flow is documented in
-[docs/day29_architecture.md](./docs/day29_architecture.md), including data generation,
-Snowflake storage, spatial processing, dbt modelling, Airflow orchestration, and dashboard
-presentation.
-
-## Day 22: Airflow orchestration
-
-The GeoPulse workflow is available as the `geopulse_pipeline` Airflow DAG. It automates
-generation, validation, catchment creation, Snowflake loading, dbt models and tests,
-dashboard aggregation, and the dashboard build.
-
-See [docs/day22_airflow_setup.md](./docs/day22_airflow_setup.md) for local setup and run
-instructions.
-
-## Day 23: 3D H3 spatial view
-
-The dashboard includes a resolution-8 H3 hex-grid density surface built from the full synthetic
-ping dataset. The view uses Deck.gl and h3-js, supports pan and zoom, and lets the user adjust
-hex elevation interactively. Existing stores remain visible as labeled map markers.
-
-## Day 24: Integration and verification
-
-The project includes a repeatable `verify_project.py` check. It validates required files,
-generated dashboard data, H3 aggregation, Python tests, and the React production build.
-
-See [docs/day24_integration_testing.md](./docs/day24_integration_testing.md) for the commands
-and verification scope.
-
-## Day 25: Final review preparation
-
-The project now includes a final review package covering the problem, architecture, data
-pipeline, analysis, dashboard, limitations, and verified results.
-
-See [docs/day25_final_review.md](./docs/day25_final_review.md) for the demo checklist and
-presentation structure.
-
-## Day 26: Demo launcher
-
-On Windows, regenerate the data and open the dashboard with one command:
+From the repository root in PowerShell:
 
 ```powershell
 .\start_dashboard.ps1
 ```
 
-See [docs/day26_demo_launcher.md](./docs/day26_demo_launcher.md) for demo steps and options.
+If script execution is blocked, allow it for the current terminal session and run again:
 
-## Day 27: Final project status
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\start_dashboard.ps1
+```
 
-The implementation is complete for the local project, including documentation and repeatable
-verification. Live Snowflake and Airflow execution remain dependent on valid credentials and
-running infrastructure.
+The launcher finds or prepares a Python environment, rebuilds the dashboard dataset, installs
+the dashboard dependencies when needed, and opens **http://127.0.0.1:5173/**. The first run
+processes the full CSV and may take a few minutes. Map tiles and remote fonts require internet
+access.
 
-See [docs/day27_final_project_status.md](./docs/day27_final_project_status.md) for the status
-summary, verified results, and operational prerequisites.
+## Dataset and results
+
+The generated dataset represents seven days of activity from 20,000 synthetic devices around
+10 Bengaluru stores. It contains no real customer or device location history.
+
+| Measure | Result |
+|---|---:|
+| Raw GPS pings | 7,628,295 |
+| Clean pings after dbt staging | 7,623,252 |
+| Store catchment visits | 273,196 |
+| Store / date / hour records | 1,680 |
+| Existing stores | 10 |
+| Pairwise audience comparisons | 45 |
+| Candidate locations | 5 |
+| Populated H3 resolution-8 cells | 1,045 |
+| dbt data-quality tests | 30 passing |
+| Dashboard analytics tests | 4 passing |
+
+Apache Sedona's spatial join was also tested on a one-million-ping sample: it completed in
+approximately 33 seconds and returned 37,355 ping/store pairs.
+
+## Architecture
+
+```text
+Python synthetic data
+        │
+        ├── CSV validation and store catchment generation
+        ▼
+Snowflake raw geographic tables
+        │
+        ├── Spark + Apache Sedona spatial joins
+        ▼
+dbt staging, hourly, overlap, and quality models
+        │
+        ├── Python dashboard aggregation + H3 indexing
+        ▼
+React dashboard ── Leaflet maps and charts
+                 └─ Deck.gl 3D H3 density view
+
+Apache Airflow DAG coordinates the pipeline tasks.
+```
+
+## Technology
+
+| Area | Tools |
+|---|---|
+| Data generation and aggregation | Python, NumPy, pandas |
+| Geospatial storage | Snowflake GEOGRAPHY |
+| Distributed spatial processing | Apache Spark, Apache Sedona |
+| Transformation and testing | dbt |
+| Workflow orchestration | Apache Airflow |
+| Dashboard | React, Vite, Recharts |
+| Maps and spatial visualization | Leaflet, H3, Deck.gl |
+
+## Run verification
+
+From the repository root:
+
+```powershell
+python verify_project.py
+```
+
+This checks required files, dashboard data integrity, Python syntax, the four dashboard
+analytics tests, and a production dashboard build. To skip the build:
+
+```powershell
+python verify_project.py --skip-build
+```
+
+The dashboard tests can also be run directly:
+
+```powershell
+npm.cmd --prefix dashboard test
+```
+
+## Snowflake and Airflow
+
+The repository includes Snowflake loading scripts, dbt models, and the `geopulse_pipeline`
+Airflow DAG. A live Snowflake run needs valid credentials in a local `.env` file and an active
+warehouse. The previously used free trial expired, so the live warehouse pipeline has not been
+verified against an active account.
+
+Setup and run instructions:
+
+- [Airflow setup](./docs/day22_airflow_setup.md)
+- [Snowflake, Spark, and Sedona setup](./docs/week2_spark_setup.md)
+- [Integration verification](./docs/day24_integration_testing.md)
+
+## Analytical assumptions and limitations
+
+- All device activity and locations are synthetic.
+- A ping within 500 metres is a proximity measure, not proof of store entry or purchase.
+- Shared devices indicate audience overlap; they do not prove causal sales cannibalization.
+- Candidate scores are relative screening estimates, not revenue or site-success forecasts.
+- H3 hexagon height represents ping density, not sales.
+
+## Repository guide
+
+| Path | Purpose |
+|---|---|
+| `data_generation/` | Generate and validate synthetic pings |
+| `snowflake/` | Create tables, load data, and check Snowflake connectivity |
+| `spatial/` | Build and inspect store catchment polygons |
+| `spark/` | Apache Sedona spatial join and smoke tests |
+| `dbt_geopulse/` | dbt sources, models, and data-quality tests |
+| `dags/` | Airflow pipeline definition |
+| `dashboard/` | React application, analytics builder, and test suite |
+| `docs/` | Methods, setup guides, architecture, and presentation notes |
+| `verify_project.py` | One-command local verification |
+| `start_dashboard.ps1` | Windows dashboard launcher |
+
+## Documentation
+
+- [Architecture and data flow](./docs/day29_architecture.md)
+- [Audience overlap and candidate scoring](./docs/week3_cannibalization_method.md)
+- [Dashboard demo guide](./docs/day26_demo_launcher.md)
+- [Final review presentation](./docs/day25_final_review.md)
+- [Project status and Snowflake prerequisite](./docs/day30_final_closeout.md)
+
+## Security
+
+Keep Snowflake credentials in `.env`. Never commit credentials, private keys, or account
+secrets. Rotate any credential that has been shared or exposed.

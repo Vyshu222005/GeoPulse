@@ -143,7 +143,7 @@ function TrafficMap({
 
 function MetricCard({ label, value, detail, icon: Icon, tone = "green" }) {
   return (
-    <article className="metric-card">
+    <article className={`metric-card metric-card-${tone}`}>
       <div className={`metric-icon ${tone}`}><Icon size={18} strokeWidth={1.8} /></div>
       <div className="metric-label">{label}</div>
       <div className="metric-value">{value}</div>
@@ -440,18 +440,14 @@ function Recommendations({ data, selectedSiteId, setSelectedSiteId }) {
 }
 
 function H3HexMap({ data }) {
-  const [elevationScale, setElevationScale] = useState(80);
+  const [elevationScale, setElevationScale] = useState(160);
   const h3Data = data.h3?.cells || [];
-  const maximumPings = h3Data.reduce(
-    (maximum, cell) => Math.max(maximum, cell.pings),
-    1,
-  );
   const initialViewState = {
     longitude: 77.5946,
     latitude: 12.9716,
-    zoom: 10.1,
-    pitch: 52,
-    bearing: -12,
+    zoom: 9.8,
+    pitch: 42,
+    bearing: -8,
   };
 
   const layers = [
@@ -459,18 +455,21 @@ function H3HexMap({ data }) {
       id: "geopulse-h3-hexagons",
       data: h3Data,
       getHexagon: (cell) => cell.hex,
-      getElevation: (cell) => cell.pings,
+      getElevation: (cell) => Math.sqrt(cell.intensity),
       elevationScale,
       extruded: true,
       coverage: 0.88,
       opacity: 0.78,
-      getFillColor: (cell) => [
-        74,
-        139,
-        91,
-        Math.round(110 + 145 * (cell.pings / maximumPings)),
-      ],
-      getLineColor: [239, 247, 240, 210],
+      getFillColor: (cell) => {
+        const intensity = cell.intensity;
+        return [
+          Math.round(220 - intensity * 160),
+          Math.round(239 - intensity * 105),
+          Math.round(222 - intensity * 135),
+          225,
+        ];
+      },
+      getLineColor: [255, 255, 255, 190],
       lineWidthMinPixels: 1,
       pickable: true,
     }),
@@ -500,7 +499,7 @@ function H3HexMap({ data }) {
             <input
               type="range"
               min="20"
-              max="180"
+              max="400"
               value={elevationScale}
               onChange={(event) => setElevationScale(Number(event.target.value))}
             />
@@ -515,6 +514,11 @@ function H3HexMap({ data }) {
               <p>Resolution {data.h3?.resolution || 8} · {number.format(h3Data.length)} populated hexagons</p>
             </div>
             <span className="method-chip"><Layers3 size={14} /> H3 aggregation</span>
+          </div>
+          <div className="h3-map-summary">
+            <span><i className="hex-legend low" />Lower density</span>
+            <span><i className="hex-legend high" />Higher density</span>
+            <span>Hex height is normalized to the highest observed cell</span>
           </div>
           <div className="h3-map">
             <DeckGL
@@ -533,9 +537,8 @@ function H3HexMap({ data }) {
             />
           </div>
           <div className="map-footer">
-            <span><i className="legend-catchment" /> Lower activity</span>
-            <span><i className="legend-candidate" /> Higher activity</span>
-            <span className="map-provider">Drag to pan · scroll to zoom · tilt with right mouse</span>
+            <span>Drag to pan · scroll to zoom · right-drag to tilt</span>
+            <span className="map-provider">OpenStreetMap-compatible coordinates · Bengaluru</span>
           </div>
         </section>
         <section className="panel h3-summary-panel">
@@ -606,7 +609,7 @@ export default function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="data-health"><div className="health-icon"><Check size={15} /></div><div><strong>Data pipeline</strong><span>Validated · dbt</span></div></div>
+          <div className="data-health"><div className="health-icon"><Check size={15} /></div><div><strong>Data pipeline</strong><span>Synthetic · local checks passed</span></div></div>
           <div className="sidebar-user"><div className="avatar">GP</div><div><strong>GeoPulse project</strong><span>Retail intelligence dashboard</span></div></div>
         </div>
       </aside>
@@ -614,7 +617,11 @@ export default function App() {
       <div className="main-shell">
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{activePage?.label}</strong></div>
-          <div className="topbar-right"><span className="synthetic-dot" /> Synthetic data <span className="top-divider" /><span className="region-label">Bengaluru, India</span></div>
+          <div className="topbar-right">
+            <span className="dataset-badge"><i className="synthetic-dot" /> Synthetic dataset</span>
+            <span className="top-divider" />
+            <span className="region-label">Bengaluru, India</span>
+          </div>
         </header>
         <main className="page-content">
           {!data && !error && <div className="loading-card"><div className="loading-spinner" />Preparing the GeoPulse analytics workspace…</div>}

@@ -12,10 +12,18 @@ From the repository root:
 
 The script:
 
-1. Regenerates the dashboard JSON from the full synthetic ping CSV.
-2. Installs npm dependencies only when `dashboard\node_modules` is missing.
-3. Starts the Vite server.
-4. Opens `http://127.0.0.1:5173/` in the default browser.
+1. Finds a Python interpreter with NumPy, pandas, and H3, or creates `.venv-dashboard`.
+2. Regenerates dashboard JSON from the full synthetic ping CSV.
+3. Installs npm dependencies only when `dashboard\node_modules` is missing.
+4. Starts the Vite server.
+5. Opens `http://127.0.0.1:5173/` in the default browser.
+
+If PowerShell blocks local scripts, enable execution for the current process only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\start_dashboard.ps1
+```
 
 To start the server without opening a browser:
 

@@ -9,6 +9,7 @@ dashboard/dist/
 *.log
 hadoop/
 .venv-dbt/
+.venv-dashboard/
 dbt_geopulse/target/
 dbt_geopulse/logs/
 dbt_geopulse/dbt_packages/
