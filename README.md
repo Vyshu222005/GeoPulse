@@ -225,6 +225,13 @@ All data is synthetic. No real device data is used.
 Use [docs/day28_handoff_checklist.md](./docs/day28_handoff_checklist.md) for the pre-review,
 live Snowflake, GitHub submission, and credentials checks.
 
+## Day 29: Architecture and data flow
+
+The complete technical flow is documented in
+[docs/day29_architecture.md](./docs/day29_architecture.md), including data generation,
+Snowflake storage, spatial processing, dbt modelling, Airflow orchestration, and dashboard
+presentation.
+
 ## Day 22: Airflow orchestration
 
 The GeoPulse workflow is available as the `geopulse_pipeline` Airflow DAG. It automates
