@@ -17,6 +17,7 @@ import {
   Sparkles,
   Target,
   UsersRound,
+  X,
 } from "lucide-react";
 import DeckGL from "@deck.gl/react";
 import { H3HexagonLayer } from "@deck.gl/geo-layers";
@@ -188,6 +189,7 @@ function formatDateRange(startDate, endDate) {
 function Overview({ data, selectedStoreId, setSelectedStoreId }) {
   const [dayType, setDayType] = useState("weekday");
   const [showCandidates, setShowCandidates] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const selectedStore = data.stores.find((store) => store.store_id === selectedStoreId) || data.stores[0];
   const chartData = selectedStore.hourly_profile[dayType].map((visitors, hour) => ({
     hour: String(hour).padStart(2, "0"),
@@ -267,7 +269,7 @@ function Overview({ data, selectedStoreId, setSelectedStoreId }) {
       </div>
 
       <div className="overview-grid lower-grid">
-        <section className="panel chart-panel">
+        <section className="panel chart-panel" id="mg-road-profile">
           <div className="panel-heading chart-heading">
             <div>
               <h2>Hourly visitor profile</h2>
@@ -303,10 +305,53 @@ function Overview({ data, selectedStoreId, setSelectedStoreId }) {
             <ArrowUpRight size={18} className="positive-arrow" />
             <div><span>Midday</span><strong>330</strong></div>
           </div>
-          <button className="text-button" type="button" onClick={() => setSelectedStoreId("S01")}>View MG Road profile <ChevronRight size={15} /></button>
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => {
+              setSelectedStoreId("S01");
+              setShowProfile(true);
+            }}
+          >
+            View MG Road profile <ChevronRight size={15} />
+          </button>
         </section>
       </div>
       <p className="data-footnote">All data is synthetic. Counts are based on the verified seven-day dataset and dbt models; visitor totals are not additive across stores.</p>
+      {showProfile && (
+        <div className="profile-backdrop" role="presentation" onMouseDown={() => setShowProfile(false)}>
+          <section
+            aria-labelledby="mg-road-profile-title"
+            aria-modal="true"
+            className="profile-dialog"
+            role="dialog"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="profile-dialog-heading">
+              <div>
+                <span>Store profile · S01</span>
+                <h2 id="mg-road-profile-title">MG Road</h2>
+              </div>
+              <button aria-label="Close MG Road profile" type="button" onClick={() => setShowProfile(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="profile-dialog-metrics">
+              <div><span>Unique visitors</span><strong>{number.format(selectedStore.unique_visitors)}</strong></div>
+              <div><span>Observed pings</span><strong>{number.format(selectedStore.pings)}</strong></div>
+              <div><span>Peak hour</span><strong>17:00</strong></div>
+            </div>
+            <p className="profile-dialog-copy">
+              MG Road records the strongest observed audience in the seven-day dataset. Its weekday profile
+              reaches approximately 633 visitors at 09:00 and 650 at 17:00.
+            </p>
+            <div className="profile-dialog-footer">
+              <span><i /> Synthetic data</span>
+              <button type="button" onClick={() => setShowProfile(false)}>Done</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
