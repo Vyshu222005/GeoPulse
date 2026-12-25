@@ -590,8 +590,8 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#" onClick={() => setPage("overview")}>
-          <span className="brand-mark">G</span>
-          <span>GeoPulse<small>RETAIL INTELLIGENCE</small></span>
+          <span className="brand-mark">GP</span>
+          <span>GeoPulse<small>LOCATION INTELLIGENCE</small></span>
         </a>
         <div className="nav-label">WORKSPACE</div>
         <nav className="side-nav" aria-label="Dashboard sections">
@@ -618,6 +618,7 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{activePage?.label}</strong></div>
           <div className="topbar-right">
+            <span className="portfolio-badge"><Sparkles size={13} /> Portfolio demo</span>
             <span className="dataset-badge"><i className="synthetic-dot" /> Synthetic dataset</span>
             <span className="top-divider" />
             <span className="region-label">Bengaluru, India</span>
@@ -630,7 +631,7 @@ export default function App() {
           {data && page === "cannibalization" && <Cannibalization overlaps={data.store_overlaps} stores={data.stores} days={data.meta.days} />}
           {data && page === "recommendations" && <Recommendations data={data} selectedSiteId={selectedSiteId} setSelectedSiteId={setSelectedSiteId} />}
           {data && page === "h3" && <H3HexMap data={data} />}
-          <footer className="app-footer"><span>GEOPULSE <i /> MOBILITY ANALYTICS</span><span>All data shown is synthetic · v1.0</span></footer>
+          <footer className="app-footer"><span>GEOPULSE <i /> MOBILITY ANALYTICS</span><span>React + Python + dbt · Synthetic data · v1.0</span></footer>
         </main>
       </div>
     </div>

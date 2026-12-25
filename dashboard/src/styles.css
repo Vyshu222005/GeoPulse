@@ -723,3 +723,219 @@ h1 {
     font-size: 10px;
   }
 }
+
+/* Distinctive portfolio presentation */
+.sidebar {
+  background:
+    radial-gradient(circle at 20% 0%, #315d45 0, transparent 42%),
+    linear-gradient(180deg, #173427 0%, #10271d 100%);
+  border-right: 0;
+  box-shadow: 8px 0 28px #10271d22;
+}
+
+.brand {
+  color: #f8fbf8;
+}
+
+.brand-mark {
+  position: relative;
+  width: 39px;
+  height: 39px;
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #e4b95f, #bc7c35);
+  box-shadow: 0 8px 22px #00000030;
+  color: #173427;
+  font-size: 14px;
+  letter-spacing: -.08em;
+}
+
+.brand-mark::after {
+  position: absolute;
+  right: -9px;
+  bottom: -13px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  content: "";
+}
+
+.brand small {
+  color: #92ad9d;
+  letter-spacing: .16em;
+}
+
+.nav-label {
+  color: #728f80;
+}
+
+.side-nav button {
+  color: #b1c4ba;
+}
+
+.side-nav button:hover {
+  background: #ffffff0c;
+  color: #fff;
+}
+
+.side-nav button.active {
+  background: #ffffff13;
+  color: #fff;
+  box-shadow: inset 3px 0 #e5b765;
+}
+
+.nav-active-mark {
+  background: #e5b765;
+  box-shadow: 0 0 0 3px #e5b76527;
+}
+
+.data-health {
+  border-color: #ffffff12;
+  background: #ffffff08;
+}
+
+.health-icon {
+  background: #e5b7651c;
+  color: #e5b765;
+}
+
+.data-health strong,
+.sidebar-user strong {
+  color: #eef4f0;
+}
+
+.data-health span,
+.sidebar-user span {
+  color: #91a99c;
+}
+
+.sidebar-user {
+  border-top-color: #ffffff12;
+}
+
+.avatar {
+  border: 1px solid #ffffff26;
+  background: #ffffff10;
+  color: #e5b765;
+}
+
+.topbar {
+  background: #ffffffed;
+}
+
+.topbar-right {
+  gap: 10px;
+}
+
+.portfolio-badge,
+.dataset-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #e3e9e3;
+  border-radius: 999px;
+  background: #fff;
+  color: #65756b;
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: 0 2px 8px #20352508;
+}
+
+.portfolio-badge {
+  border-color: #d8e4da;
+  background: #eef5ef;
+  color: #326747;
+}
+
+.portfolio-badge svg {
+  color: #c28a3e;
+}
+
+.page-heading {
+  position: relative;
+  padding: 2px 0 0;
+}
+
+.page-heading::after {
+  position: absolute;
+  right: 0;
+  bottom: -11px;
+  width: 116px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d0dfd2);
+  content: "";
+}
+
+.eyebrow {
+  border-color: #dce8dd;
+  background: #eff6ef;
+  color: #41764d;
+}
+
+h1 {
+  color: #173427;
+  font-size: 34px;
+}
+
+.metric-card {
+  border-color: #dde8df;
+  background:
+    linear-gradient(145deg, #fff 0%, #fcfdfb 100%);
+}
+
+.metric-card::before {
+  height: 4px;
+}
+
+.metric-card-green { --metric-accent: #3f7c55; --metric-glow: #dfede1; }
+.metric-card-blue { --metric-accent: #4b7f9d; --metric-glow: #dcebf4; }
+.metric-card-violet { --metric-accent: #766aa1; --metric-glow: #ebe7f5; }
+.metric-card-amber { --metric-accent: #b77d35; --metric-glow: #f5ead7; }
+
+.metric-value {
+  color: #173427;
+}
+
+.panel {
+  border-color: #dde7df;
+}
+
+.app-footer {
+  color: #7d8b82;
+}
+
+@media (max-width: 900px) {
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  .portfolio-badge {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .dataset-badge {
+    padding: 6px 8px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .region-label {
+    display: none;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  .page-heading::after {
+    display: none;
+  }
+}
